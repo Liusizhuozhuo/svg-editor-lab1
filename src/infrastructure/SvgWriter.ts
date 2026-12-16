@@ -15,6 +15,7 @@ export class SvgWriter implements ShapeVisitor<string> {
     return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${document.getWidth()}" height="${document.getHeight()}" viewBox="0 0 ${document.getWidth()} ${document.getHeight()}">\n` +
       document.getChildren().map(child => child.accept(new SvgWriter())).join("\n") + "\n</svg>\n";
   }
+  public visitShape(shape: Shape): string { return this.element(shape); }
   public visitRect(shape: Rect): string { return this.element(shape); }
   public visitCircle(shape: Circle): string { return this.element(shape); }
   public visitEllipse(shape: Ellipse): string { return this.element(shape); }

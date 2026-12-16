@@ -29,6 +29,9 @@ export class MoveCommand extends EditCommand {
   protected override revert(document: SvgDocument): CommandResult {
     this.assertTarget(document);
     this.before!.restore();
+    if (this.target!.svgTag() !== this.target!.getType()) {
+      return new CommandResult(`${this.target!.getType()}#${this.id} moved back by (${-this.dx},${-this.dy})`);
+    }
     return new CommandResult(`${this.target!.getType()}#${this.id} move undone`);
   }
 

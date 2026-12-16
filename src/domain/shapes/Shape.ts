@@ -36,7 +36,7 @@ export abstract class Shape {
   public assertCanDetach(_child: Shape): void {}
   public creationDetails(): string { return ""; }
   public abstract getType(): string;
-  public abstract accept<T>(visitor: ShapeVisitor<T>): T;
+  public accept<T>(visitor: ShapeVisitor<T>): T { return visitor.visitShape(this); }
   public abstract captureGeometry(): GeometrySnapshot;
   public getParent(): Shape | undefined { return TreeStructure.getParent(this); }
   public isContainer(): boolean { return false; }

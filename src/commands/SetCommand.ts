@@ -7,6 +7,7 @@ import { CommandResult } from "./CommandResult.js";
 import { EditCommand } from "./EditCommand.js";
 
 export class SetCommand extends EditCommand {
+  private messages: { updated: string; undone: string } | void = undefined;
   private target: Shape | undefined;
   private before: AttributeSnapshot | undefined;
   private after: AttributeSnapshot | undefined;
@@ -30,7 +31,7 @@ export class SetCommand extends EditCommand {
     };
     const before = capture();
     try {
-      if (matches[0]) matches[0].apply(target, this.attribute, String(this.value));
+      if (matches[0]) this.messages = matches[0].apply(target, this.attribute, String(this.value));
       else target.setAttribute(this.attribute, this.value);
       this.after = capture();
     } catch (error) {
@@ -45,7 +46,7 @@ export class SetCommand extends EditCommand {
   protected override revert(document: SvgDocument): CommandResult {
     this.assertTarget(document);
     this.before!.restore();
-    return new CommandResult(`${this.target!.getType()}#${this.id} attribute change undone`);
+    return new CommandResult(this.messages?.undone ?? `${this.target!.getType()}#${this.id} attribute change undone`);
   }
 
   protected override reapply(document: SvgDocument): CommandResult {
@@ -61,6 +62,6 @@ export class SetCommand extends EditCommand {
   }
 
   private updatedResult(): CommandResult {
-    return new CommandResult(`${this.target!.getType()}#${this.id} updated: ${this.attribute}=${JSON.stringify(this.value)}`);
+    return new CommandResult(this.messages?.updated ?? `${this.target!.getType()}#${this.id} updated: ${this.attribute}=${JSON.stringify(this.value)}`);
   }
 }

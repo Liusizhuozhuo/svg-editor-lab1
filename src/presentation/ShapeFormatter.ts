@@ -24,6 +24,11 @@ export class ShapeFormatter implements ShapeVisitor<string> {
     return [header, ...[geometry, this.styles(shape)].filter(Boolean).map(line => `  ${line}`)].join("\n");
   }
 
+  public visitShape(shape: Shape): string {
+    return Object.entries(shape.getAttributes()).filter(([key]) => !this.styleNames.has(key))
+      .map(([key, value]) => `${key}=${JSON.stringify(value)}`).join(" ");
+  }
+
   public visitRect(shape: Rect): string {
     const a = shape.getAttributes();
     return `x=${a.x} y=${a.y} w=${a.width} h=${a.height}`;

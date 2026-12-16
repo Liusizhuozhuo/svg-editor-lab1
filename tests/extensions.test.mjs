@@ -29,10 +29,11 @@ test('set rejects ambiguity and restores a partially changed subtree and both st
   host.handlers.clear();
   host.handlers.set('both',{...handler,apply(s,k,v){
     const [a,b]=s.getChildren();a.setAttribute(k,v);b.setAttribute('text',v);
+    return {updated:'pair changed',undone:'pair restored'};
   }});
-  const old=run('tree');run('set p fill red');const changed=run('tree');
+  const old=run('tree');assert.equal(run('set p fill red'),'pair changed');const changed=run('tree');
   assert.match(changed,/fill=red/);assert.match(changed,/"red"/);
-  run('undo');assert.equal(run('tree'),old);run('redo');assert.equal(run('tree'),changed);
+  assert.equal(run('undo'),'pair restored');assert.equal(run('tree'),old);run('redo');assert.equal(run('tree'),changed);
 });
 
 test('config validation, resolution, activation rollback and ordered continuation',async t=>{

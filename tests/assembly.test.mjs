@@ -11,13 +11,16 @@ function replay(t,name,base=false){
   t.after(()=>rmSync(cwd,{recursive:true,force:true}));
   mkdirSync(join(cwd,'docs'));writeFileSync(join(cwd,'.hidden'),'');
   const input=readFileSync(fixture(name+'.txt'));
+  copyFileSync(fixture('other.svg'),join(cwd,'other.svg'));
   function run(args){
-    copyFileSync(fixture('other.svg'),join(cwd,'other.svg'));
     const result=spawnSync(process.execPath,[resolve('dist/main.js'),...args],{cwd,input});
     assert.equal(result.status,0);
     return result;
   }
   const a=run(base?['--base']:[]);
+  for(const path of ['demo.svg','flowchart.svg','flowchart-box.svg']){
+    rmSync(join(cwd,path),{force:true});
+  }
   const b=run(['--config',base?fixture('base.json'):resolve('plugins.config.json')]);
   for(const stream of ['stdout','stderr']){
     assert.deepEqual(a[stream],b[stream]);

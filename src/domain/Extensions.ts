@@ -3,7 +3,7 @@ import type { SvgDocument } from "./SvgDocument.js";
 
 export interface AttributeHandler {
   handles(target: Shape, attribute: string): boolean;
-  apply(target: Shape, attribute: string, value: string): void;
+  apply(target: Shape, attribute: string, value: string): void | { updated: string; undone: string };
 }
 
 export interface TreeDecorator {
