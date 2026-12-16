@@ -11,6 +11,9 @@
     },
     {
       "module": "./src/plugins/box-label"
+    },
+    {
+      "module": "./src/plugins/tree-star"
     }
   ]
 }
