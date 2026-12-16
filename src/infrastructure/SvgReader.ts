@@ -9,7 +9,7 @@ import { DocumentReadResult } from "../ports/DocumentReadResult.js";
 import { XmlEscaper } from "./XmlEscaper.js";
 
 export class SvgReader {
-  constructor(private readonly factory = new ShapeFactory()) {}
+  constructor(private readonly factory: ShapeFactory) {}
   public read(source: string): DocumentReadResult {
     XmlEscaper.validate(source);
     const xml = new DOMParser({

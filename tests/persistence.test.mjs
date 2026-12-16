@@ -1,3 +1,4 @@
+import { Host } from '../dist/host/Host.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, readdirSync, mkdirSync } from 'node:fs';
@@ -10,11 +11,11 @@ import { SvgFileRepository } from '../dist/infrastructure/SvgFileRepository.js';
 import { CommandExecutor } from '../dist/application/CommandExecutor.js';
 import { CliApplication } from '../dist/cli/CliApplication.js';
 const svg = body => `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600">${body}</svg>`;
-const reader = new SvgReader();
+const reader = new SvgReader(new Host().factory);
 const writer = new SvgWriter();
 const snapshot = doc => writer.write(doc);
 function directory(t) { const dir = mkdtempSync(join(tmpdir(),'svg lab ')); t.after(()=>rmSync(dir,{recursive:true,force:true})); return dir; }
-function fixture() { const editor = new CommandExecutor(new SvgFileRepository()); const cli = new CliApplication(editor); cli.executeLine('init'); cli.executeLine('create rect r 1 2 3 4'); return {editor,cli}; }
+function fixture() { const editor = new CommandExecutor(new SvgFileRepository(new SvgReader(new Host().factory))); const cli = new Host().application(editor); cli.executeLine('init'); cli.executeLine('create rect r 1 2 3 4'); return {editor,cli}; }
 
 test('six shapes, hierarchy, styles, order and Unicode text survive SVG roundtrip',()=>{
  const source=svg('<g id="g" fill="red"><rect id="r" x="1" y="2" width="3" height="4"/><circle id="c" cx="5" cy="6" r="7"/><ellipse id="e" rx="8" ry="9"/><line id="l" x2="10" stroke="blue" stroke-width="2"/><text id="t" x="1">  中文 &amp; &lt; &gt; " &#13;\n<![CDATA[<raw>]]></text></g>');
@@ -107,7 +108,7 @@ test('canvas query and invalid changes preserve history and dimensions',()=>{
 });
 test('actual CLI reads before init, prints warnings, saves quoted paths and continues after IO error',t=>{
  const dir=directory(t),input=join(dir,'input drawing.svg'),output=join(dir,'output drawing.svg');writeFileSync(input,svg('<text>Hello &amp; 中文</text>'));
- const result=spawnSync(process.execPath,['dist/main.js'],{encoding:'utf8',input:`read "${input}"\ncanvas\nsave "${output}"\nundo\nmove text1 1 2\nsave\n`});
+ const result=spawnSync(process.execPath,['dist/main.js','--base'],{encoding:'utf8',input:`read "${input}"\ncanvas\nsave "${output}"\nundo\nmove text1 1 2\nsave\n`});
  assert.equal(result.status,0);assert.match(result.stdout,/warning: assigned id text1/);assert.match(result.stdout,/canvas 800x600/);
  assert.match(result.stderr,/error: undo not allowed after io command/);
  assert.equal(reader.read(readFileSync(output,'utf8')).getDocument().getShape('text1').getAttributes().text,'Hello & 中文');

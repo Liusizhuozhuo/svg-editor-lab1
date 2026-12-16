@@ -1,3 +1,4 @@
+import type { TreeDecorator } from "../domain/Extensions.js";
 import { DomainError } from "../domain/DomainError.js";
 import type { DocumentRepository } from "../ports/DocumentRepository.js";
 import type { DocumentReadResult } from "../ports/DocumentReadResult.js";
@@ -12,7 +13,7 @@ export class CommandExecutor {
   private readonly session = new EditorSession();
   private readonly history = new CommandHistory(this.session);
 
-  constructor(private readonly repository?: DocumentRepository) {}
+  constructor(private readonly repository?: DocumentRepository, private readonly labels = new Map<string, TreeDecorator>()) {}
 
   public readDocument(path: string): DocumentReadResult {
     if (!this.repository) throw new DomainError("document repository is not configured");
@@ -40,6 +41,7 @@ export class CommandExecutor {
   }
 
   public replaceDocument(document: SvgDocument, filePath?: string): void {
+    for (const label of this.labels.values()) label.checkpoint?.(document);
     this.session.replaceDocument(document, filePath);
     this.history.establishBarrier();
   }

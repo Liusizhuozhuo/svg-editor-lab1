@@ -28,7 +28,8 @@ export class SvgWriter implements ShapeVisitor<string> {
   }
   private element(shape: Shape, content?: string): string {
     const attrs = [["id", shape.getId()], ...Object.entries(shape.getAttributes()).filter(([name]) => name !== "text")];
-    const start = "  ".repeat(this.depth) + `<${shape.getType()}` + attrs.map(([name, value]) => ` ${name}="${XmlEscaper.attribute(String(value))}"`).join("");
-    return content === undefined ? start + " />" : start + ">" + content + `</${shape.getType()}>`;
+    if (shape.svgTag() !== shape.getType()) attrs.splice(1, 0, ["data-kind", shape.getType()]);
+    const start = "  ".repeat(this.depth) + `<${shape.svgTag()}` + attrs.map(([name, value]) => ` ${name}="${XmlEscaper.attribute(String(value))}"`).join("");
+    return content === undefined ? start + " />" : start + ">" + content + `</${shape.svgTag()}>`;
   }
 }

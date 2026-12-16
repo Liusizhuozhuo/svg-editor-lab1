@@ -32,6 +32,9 @@ export abstract class Shape {
   }
 
   public getId(): string { return this.id; }
+  public svgTag(): string { return this.getType(); }
+  public assertCanDetach(_child: Shape): void {}
+  public creationDetails(): string { return ""; }
   public abstract getType(): string;
   public abstract accept<T>(visitor: ShapeVisitor<T>): T;
   public abstract captureGeometry(): GeometrySnapshot;

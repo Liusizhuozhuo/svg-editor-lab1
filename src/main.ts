@@ -1,6 +1,13 @@
-import { CommandExecutor } from "./application/CommandExecutor.js";
-import { SvgFileRepository } from "./infrastructure/SvgFileRepository.js";
-import { CliApplication } from "./cli/CliApplication.js";
+import { fileURLToPath } from "node:url";
+import { Host } from "./host/Host.js";
+import { Loader } from "./host/Loader.js";
 
-// Composition root: connect the terminal adapter to the application.
-await new CliApplication(new CommandExecutor(new SvgFileRepository())).run();
+const host = new Host();
+const loader = new Loader(host.registry);
+const [mode, file] = process.argv.slice(2);
+if (mode === "--config") await loader.config(file ?? "");
+else if (mode !== "--base") {
+  await loader.load([
+  ], fileURLToPath(new URL("../plugins.config.json", import.meta.url)));
+}
+await host.application().run();

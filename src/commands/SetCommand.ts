@@ -1,5 +1,6 @@
 import { DomainError } from "../domain/DomainError.js";
-import type { AttributeSnapshot } from "../domain/AttributeSnapshot.js";
+import type { AttributeHandler } from "../domain/Extensions.js";
+import { AttributeSnapshot } from "../domain/AttributeSnapshot.js";
 import type { SvgDocument } from "../domain/SvgDocument.js";
 import type { Shape } from "../domain/shapes/Shape.js";
 import { CommandResult } from "./CommandResult.js";
@@ -13,16 +14,31 @@ export class SetCommand extends EditCommand {
   constructor(
     private readonly id: string,
     private readonly attribute: string,
-    private readonly value: string | number
+    private readonly value: string | number,
+    private readonly handlers: ReadonlyMap<string, AttributeHandler> = new Map()
   ) { super(); }
 
   protected override apply(document: SvgDocument): CommandResult {
     const target = document.getShape(this.id);
-    const before = target.captureAttributes();
-    target.setAttribute(this.attribute, this.value);
+    const matches = [...this.handlers.values()].filter(h => h.handles(target, this.attribute));
+    if (matches.length > 1) throw new DomainError(`ambiguous attribute: ${this.attribute}`);
+    const capture = () => {
+      const nodes = [target];
+      if (matches.length) for (const node of nodes) nodes.push(...node.getChildren());
+      const snapshots = nodes.map(node => node.captureAttributes());
+      return new AttributeSnapshot(() => snapshots.forEach(snapshot => snapshot.restore()));
+    };
+    const before = capture();
+    try {
+      if (matches[0]) matches[0].apply(target, this.attribute, String(this.value));
+      else target.setAttribute(this.attribute, this.value);
+      this.after = capture();
+    } catch (error) {
+      before.restore();
+      throw error;
+    }
     this.target = target;
     this.before = before;
-    this.after = target.captureAttributes();
     return this.updatedResult();
   }
 

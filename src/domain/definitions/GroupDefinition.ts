@@ -5,7 +5,7 @@ import { Group } from "../shapes/Group.js";
 
 export class GroupDefinition implements ShapeDefinition {
   public createFromSvg(id: string, data: ShapeImportData): Group {
-    data.validate([], false, true);
+    data.validate(["data-kind"], false, true);
     return new Group(id, data.getChildren());
   }
   public getType(): string { return "g"; }

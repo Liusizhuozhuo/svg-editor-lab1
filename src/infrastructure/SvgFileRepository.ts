@@ -9,11 +9,12 @@ import { SvgReader } from "./SvgReader.js";
 import { SvgWriter } from "./SvgWriter.js";
 
 export class SvgFileRepository implements DocumentRepository {
+  constructor(private readonly reader: SvgReader) {}
   public read(path: string): DocumentReadResult {
     let source: string;
     try { source = new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path)); }
     catch { throw new DomainError(`cannot read file: ${path}`); }
-    return new SvgReader().read(source);
+    return this.reader.read(source);
   }
   public save(path: string, document: SvgDocument): void {
     const source = new SvgWriter().write(document);

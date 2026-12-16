@@ -74,6 +74,7 @@ export class SvgDocument {
   public remove(id: string): Shape {
     const shape = this.getShape(id);
     const parent = shape.getParent();
+    parent?.assertCanDetach(shape);
     const siblings = [...this.childrenOf(parent)];
     const at = this.positionOf(shape, siblings);
     const nodes = this.collectSubtree(shape);
@@ -100,6 +101,7 @@ export class SvgDocument {
       }
     }
     const oldParent = shape.getParent();
+    if (oldParent !== parent) oldParent?.assertCanDetach(shape);
     const source = [...this.childrenOf(oldParent)];
     const previous = this.positionOf(shape, source);
     source.splice(previous, 1);
@@ -137,6 +139,7 @@ export class SvgDocument {
     const selected = new Set<Shape>();
     for (const id of ids) {
       const shape = this.getShape(id);
+      shape.getParent()?.assertCanDetach(shape);
       if (selected.has(shape)) throw new DomainError(`duplicate shape selection: ${id}`);
       selected.add(shape);
     }
@@ -182,6 +185,7 @@ export class SvgDocument {
     if (!group.canUngroup()) throw new DomainError(`cannot ungroup composite shape: ${id}`);
     const parent = group.getParent();
     if (!parent) throw new DomainError(`cannot ungroup top-level container: ${id}`);
+    parent.assertCanDetach(group);
     const siblings = [...parent.getChildren()];
     const at = this.positionOf(group, siblings);
     const children = [...group.getChildren()];

@@ -6,13 +6,13 @@ const sourceRoot=resolve('src');
 function walk(dir){return readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(dir,e.name)):e.name.endsWith('.ts')?[join(dir,e.name)]:[]);}
 const files=walk(sourceRoot).map(path=>({path,source:readFileSync(path,'utf8')}));
 const moduleOf=path=>relative(sourceRoot,path).replaceAll('\\','/').split('/')[0];
-const allowed={domain:[],ports:['domain'],commands:['domain','ports'],application:['domain','ports','commands'],
+const allowed={plugins:['domain','cli','ports'],domain:[],ports:['domain'],commands:['domain','ports'],application:['domain','ports','commands'],
  cli:['application','commands','domain','presentation'],presentation:['domain'],infrastructure:['domain','ports']};
 // Source convention checks for this repository's static import syntax, not a general TS parser.
 const imports=source=>[...source.matchAll(/^import\b[^;]*?from\s+["']([^"']+)["'];/gm)].map(m=>m[1]);
 test('static source imports obey documented module and IO boundaries',()=>{
  for(const {path,source} of files) for(const spec of imports(source)){
-  const origin=moduleOf(path);if(origin==='main.ts')continue;
+  const origin=moduleOf(path);if(origin==='main.ts'||origin==='host')continue;
   if(spec.startsWith('.')){
    const target=moduleOf(resolve(dirname(path),spec));
    assert.ok(target===origin||allowed[origin]?.includes(target),`${relative(sourceRoot,path)} -> ${spec}`);

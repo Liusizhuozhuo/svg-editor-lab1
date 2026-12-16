@@ -35,6 +35,6 @@ export class CreateCommand extends EditCommand {
 
   private createdResult(): CommandResult {
     const parent = this.parentId === undefined ? "" : ` in g#${this.parentId}`;
-    return new CommandResult(`${this.shape.getType()}#${this.shape.getId()} created${parent}`);
+    return new CommandResult(`${this.shape.getType()}#${this.shape.getId()} created${this.shape.creationDetails()}${parent}`);
   }
 }

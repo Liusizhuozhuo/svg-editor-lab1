@@ -10,6 +10,7 @@ export class ShapeImportData {
     this.attributes = Object.freeze({ ...attributes });
     this.children = Object.freeze([...children]);
   }
+  public getKind(): string | undefined { return this.attributes["data-kind"]; }
   public number(name: string): number { return NumericRules.parse(this.attributes[name] ?? "0", name); }
   public getText(): string { return this.text; }
   public getChildren(): readonly Shape[] { return this.children; }

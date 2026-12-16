@@ -1,3 +1,4 @@
+import { Host } from '../dist/host/Host.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -18,7 +19,7 @@ const tokenizer = new Tokenizer();
 const values = line => tokenizer.tokenize(line).map(token => token.getValue());
 function fixture() {
   const editor = new CommandExecutor();
-  return {editor, cli:new CliApplication(editor)};
+  return {editor, cli:new Host().application(editor)};
 }
 function snapshot(editor) {
   const doc = editor.getDocument();
@@ -68,7 +69,7 @@ test('cursor checks finite decimal numbers, argument counts and missing values',
 });
 
 test('factory provides all six types, optional styles and matching help syntax', () => {
-  const factory = new ShapeFactory();
+  const factory = new Host().factory;
   const cases = [
     ['rect',['1','2','3','4','red'],{fill:'red',x:1,y:2,width:3,height:4}],
     ['circle',[1,2,3],{cx:1,cy:2,r:3}],
@@ -87,7 +88,7 @@ test('factory provides all six types, optional styles and matching help syntax',
 });
 
 test('factory rejects unknown types, missing/extra values and invalid geometry', () => {
-  const factory = new ShapeFactory();
+  const factory = new Host().factory;
   for (const type of ['box','hexagon','Rect','__proto__']) {
     assert.throws(()=>factory.create(type,'x',[]),/unknown shape type: .* \(is the plugin loaded\?\)/);
   }
@@ -209,7 +210,7 @@ test('tree includes geometry and correct branches; subtree excludes siblings', (
 });
 
 test('visitor formatter handles all geometry without type-name branching', () => {
-  const factory = new ShapeFactory();
+  const factory = new Host().factory;
   const formatter = new ShapeFormatter();
   assert.equal(formatter.inline(factory.create('ellipse','e',[1,2,3,4])),
     'ellipse#e  cx=1 cy=2 rx=3 ry=4');
@@ -242,7 +243,7 @@ test('formatting is read-only and empty canvas is valid output', () => {
 });
 
 test('help lists each registered command and every builtin creation syntax', () => {
-  const help = new CommandRouter().parse('help').execute(new CommandExecutor());
+  const help = new Host().router.parse('help').execute(new CommandExecutor());
   for (const name of ['init','create','move','undo','redo','tree','show','help']) {
     assert.match(help,new RegExp(`^  ${name}(?: |$)`,'m'));
   }
@@ -255,7 +256,7 @@ test('actual process supports CRLF script input, EOF without newline and error c
   const input = ['# script','init 400 200','create g node','create rect r 1 2 3 4 #fff in node',
     'create text t 5 6 "开始" in node','move node 10 20','undo','redo',
     'move missing 1 2','tree node','show r'].join('\r\n');
-  const result = spawnSync(process.execPath,['dist/main.js'],{input,encoding:'utf8',timeout:10000});
+  const result = spawnSync(process.execPath,['dist/main.js','--base'],{input,encoding:'utf8',timeout:10000});
   assert.equal(result.status,0,result.stderr);
   assert.equal(result.stderr,'error: no such shape: missing\n');
   assert.match(result.stdout,/text#t  \(15,26\) "开始"/);
@@ -264,7 +265,7 @@ test('actual process supports CRLF script input, EOF without newline and error c
 });
 
 test('actual process continues after syntax errors and keeps one error per line', () => {
-  const result = spawnSync(process.execPath,['dist/main.js'],{
+  const result = spawnSync(process.execPath,['dist/main.js','--base'],{
     input:'init\ncreate text t 1 2 "unclosed\ncreate circle c 1 2 3\nmove c NaN 1\nshow c\n',
     encoding:'utf8',timeout:10000
   });
@@ -279,7 +280,7 @@ test('interactive adapter prints the prompt and banner and closes at EOF', {time
   let stdout = '', stderr = '';
   const output = new Writable({write(chunk,_encoding,callback){stdout += chunk.toString();callback();}});
   const errors = new Writable({write(chunk,_encoding,callback){stderr += chunk.toString();callback();}});
-  await new CliApplication().run(Readable.from(['init\n']),output,errors,true);
+  await new Host().application().run(Readable.from(['init\n']),output,errors,true);
   assert.match(stdout,/svg-editor 0.1/);
   assert.match(stdout,/svg> /);
   assert.match(stdout,/canvas 800x600 created/);

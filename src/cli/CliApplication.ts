@@ -6,8 +6,8 @@ import { CommandRouter } from "./CommandRouter.js";
 /** IO boundary: scripted input and interactive input execute the same request path. */
 export class CliApplication {
   constructor(
-    private readonly editor = new CommandExecutor(),
-    private readonly router = new CommandRouter()
+    private readonly editor: CommandExecutor,
+    private readonly router: CommandRouter
   ) {}
 
   public executeLine(line: string): string | undefined {

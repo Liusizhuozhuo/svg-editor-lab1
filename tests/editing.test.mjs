@@ -1,3 +1,4 @@
+import { Host } from '../dist/host/Host.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -9,7 +10,7 @@ import { Rect } from '../dist/domain/shapes/Rect.js';
 
 function fixture(lines = []) {
   const editor = new CommandExecutor();
-  const cli = new CliApplication(editor);
+  const cli = new Host().application(editor);
   cli.executeLine('init');
   for (const line of lines) cli.executeLine(line);
   return {editor,cli,doc:editor.getDocument()};
@@ -267,7 +268,7 @@ test('failed new edits leave existing redo available; successful edits discard i
 });
 
 test('all added parsers reject missing/extra arguments and require a document', () => {
-  const empty=new CliApplication();
+  const empty=new Host().application();
   for(const line of ['delete r','scale r 2','set r fill red','group g r','ungroup g','addto g r','front r','back r']) {
     assert.throws(()=>empty.executeLine(line),/no document/);
   }
@@ -292,7 +293,7 @@ test('actual CLI executes new commands, keeps quoted content and continues after
   const lines=['init','create g scene','create rect a 1 2 3 4 in scene',
     'create text t 5 6 "old" in scene','group node t a','scale node 2','set t text "中文 内容"',
     'ungroup scene','ungroup node','front a','back a','delete a','undo','show a','show t'];
-  const result=spawnSync(process.execPath,['dist/main.js'],{input:lines.join('\n'),encoding:'utf8',timeout:10000});
+  const result=spawnSync(process.execPath,['dist/main.js','--base'],{input:lines.join('\n'),encoding:'utf8',timeout:10000});
   assert.equal(result.status,0,result.stderr);
   assert.equal(result.stderr,'error: cannot ungroup top-level container: scene\n');
   assert.match(result.stdout,/x=2 y=4 width=6 height=8/);

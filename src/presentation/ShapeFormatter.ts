@@ -46,7 +46,7 @@ export class ShapeFormatter implements ShapeVisitor<string> {
   }
   public visitGroup(_shape: Group): string { return ""; }
 
-  private label(shape: Shape): string { return `${shape.getType()}#${shape.getId()}`; }
+  private label(shape: Shape): string { return `${shape.svgTag()}#${shape.getId()}`; }
   private styles(shape: Shape): string {
     return Object.entries(shape.getAttributes()).filter(([name]) => this.styleNames.has(name))
       .map(([name, value]) => `${name}=${typeof value === "string" && /\s/.test(value)
