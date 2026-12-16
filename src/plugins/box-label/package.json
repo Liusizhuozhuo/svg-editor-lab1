@@ -1,0 +1,10 @@
+{
+  "name": "@svgframe/plugin-box-label",
+  "type": "module",
+  "main": "../../../dist/plugins/box-label/index.js",
+  "contributes": {
+    "decorators": [
+      "box-type-label"
+    ]
+  }
+}
