@@ -1,45 +1,46 @@
 @startuml
-title Phase 2 · p2
-left to right direction
-package Host {
-  [main] --> [Host]
-  [main] --> [Loader]
-  [Loader] --> [Registry] : stage / validate / commit
-  [Host] --> [Registry] : builtins
-}
-package Kernel {
-  [CommandRouter] --> [Command]
-  [SvgReader] --> [ShapeFactory]
-  [ShapeFactory] --> [ShapeProvider]
-  [TreeFormatter] --> [TreeDecorator]
-  [CommandExecutor] --> [TreeDecorator] : checkpoint
-  [CommandExecutor] --> [CommandHistory]
-  [CommandHistory] --> [EditCommand]
-  [SetCommand] --|> [EditCommand]
-  [SetCommand] --> [AttributeHandler]
-}
-[Host] --> [CommandRouter] : inject maps
-[Host] --> [CommandExecutor]
-[Host] --> [ShapeFactory]
-[Registry] --> [PluginContext]
-package Plugins {
-  [DirectoryCommand] --> [Directory]
-  [NodeDirectory] ..|> [Directory]
-  [NodeDirectory] --> [Node fs]
-  [Stats]
-  [BoxProvider]
-  [BoxAttributes]
-  [ModifiedStar]
-  [BoxLabel]
-  [Builtin parsers]
-  [Builtin definitions]
-}
-[DirectoryCommand] ..|> [Command]
-[Stats] ..|> [Command]
-[Builtin parsers] ..|> [Command]
-[Builtin definitions] ..|> [ShapeProvider]
-[BoxProvider] ..|> [ShapeProvider]
-[BoxAttributes] ..|> [AttributeHandler]
-[ModifiedStar] ..|> [TreeDecorator]
-[BoxLabel] ..|> [TreeDecorator]
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #536882
+skinparam rectangleBorderColor #6985A4
+skinparam rectangleBackgroundColor #EAF2FC
+skinparam dpi 135
+skinparam nodesep 22
+skinparam ranksep 30
+title Phase 2  /  p2     宿主装配，内核调用接口
+rectangle "main  ·  代码 / 配置" as main
+rectangle "Loader  →  Registry\n暂存、校验、提交" as loader #FFEAD5
+rectangle "Host\n注入注册表" as host #FFEAD5
+rectangle "CommandRouter" as router
+rectangle "ShapeFactory" as factory
+rectangle "SetCommand" as setter
+rectangle "TreeFormatter" as tree
+rectangle "Command" as cmd #D7F3E9
+rectangle "ShapeProvider" as shape #D7F3E9
+rectangle "AttributeHandler" as attr #D7F3E9
+rectangle "TreeDecorator" as label #D7F3E9
+rectangle "19 个解析器\nStats · DirectoryCommand" as parsers
+rectangle "6 个图形定义\nBoxProvider" as defs
+rectangle "BoxAttributes\nfill · label" as attrs
+rectangle "BoxLabel\nModifiedStar" as labels
+main --> host
+main --> loader
+host --> loader : 提供注册表
+host --> router
+host --> factory
+host --> setter : 经 SetCommandParser
+host --> tree
+router --> cmd
+factory --> shape
+setter --> attr
+tree --> label
+parsers .up.|> cmd
+defs .up.|> shape
+attrs .up.|> attr
+labels .up.|> label
+parsers -[hidden]right-> defs
+defs -[hidden]right-> attrs
+attrs -[hidden]right-> labels
 @enduml

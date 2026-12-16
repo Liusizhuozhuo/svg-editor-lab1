@@ -1,18 +1,31 @@
 @startuml
-title Phase 1 · final
-left to right direction
-[main] --> [CliApplication]
-[CliApplication] --> [CommandRouter]
-[CommandRouter] --> [19 parsers] : constructs
-[CommandRouter] --> [ShapeFactory]
-[ShapeFactory] --> [6 definitions] : constructs
-[19 parsers] --> [CommandExecutor]
-[19 parsers] --> [TreeFormatter]
-[CommandExecutor] --> [CommandHistory]
-[CommandHistory] --> [EditCommand]
-[EditCommand] --> [SvgDocument]
-[CommandExecutor] --> [DocumentRepository]
-[SvgFileRepository] ..|> [DocumentRepository]
-[SvgFileRepository] --> [SvgReader]
-[SvgReader] --> [ShapeFactory]
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #536882
+skinparam rectangleBorderColor #6985A4
+skinparam rectangleBackgroundColor #EAF2FC
+skinparam dpi 135
+skinparam nodesep 22
+skinparam ranksep 30
+title Phase 1  /  final     具体实现由分派模块创建
+rectangle "main · CliApplication" as main
+rectangle "CommandRouter" as router
+rectangle "SvgReader" as reader
+rectangle "ShapeFactory" as factory
+rectangle "19 个命令解析器" as parsers #FFEAD5
+rectangle "6 个图形定义" as shapes #FFEAD5
+rectangle "CommandExecutor" as executor
+rectangle "TreeFormatter" as tree
+rectangle "CommandHistory" as history
+main --> router
+main --> executor
+router --> parsers : 构造
+router --> factory
+reader --> factory
+factory --> shapes : 构造
+parsers --> tree
+parsers --> executor : 请求执行
+executor --> history
 @enduml

@@ -2,28 +2,44 @@
 
 交付范围为同一仓库的 `final` → `p2`。本次只做 CLI，不含 VSCode 或第三部分。历史设计见 [Phase 1 记录](phase1.md)。
 
-## 运行与复核
+## 快速验收
 
-使用 Node.js 20+、npm 和 Python 3.10+。在含两个标签及历史的完整检出中，从仓库根运行。运行 CLI 本身只需要 Node 和安装好的依赖。
+**168 项测试全部通过**。先看 [验收表与复现步骤](cli-acceptance.md)，或直接对照 [流程图 B 输入](transcript/box.txt) 和 [实际核对过的输出](transcript/box.stdout.txt)。本次补充文档位于 main，验收基线为 `p2`，源码与测试未变。
+
+使用 Node.js 20+ 和 npm，在仓库根目录运行。最后一条命令启动配置装配的交互会话，输入 `help` 可查看插件命令，EOF 退出。
 
 ```sh
 npm ci
 npm run check
-node dist/main.js
 node dist/main.js --config plugins.config.json
-node dist/main.js --base
-python doc/verify.py
-python docs/metrics/generate.py
-git diff --exit-code -- docs/metrics/README.md
 ```
-
-三个启动命令分别运行一个交互会话，可用 EOF 结束。批处理可用 `node dist/main.js < doc/transcript/box.txt`（Bash），或在 PowerShell 中使用 `Get-Content -Encoding utf8 doc/transcript/box.txt | node dist/main.js`，中文输入需将 `$OutputEncoding` 设为 UTF-8。自动测试直接传入原始字节。
 
 ## 架构变化
 
-[重构前 PlantUML](before.puml) 与 [重构后 PlantUML](after.puml) 可分别渲染。原先 CommandRouter 构造所有解析器，ShapeFactory 构造六个定义，读文件与创建命令各自实例化工厂。新增类型需要编辑既有分发表。现在 [Host](../src/host/Host.ts) 组装 Phase 1 能力，向命令、读取器、树展示和会话注入同一宿主实例的注册表视图。插件只使用公开的协议、领域对象和命令请求对象。普通图形保留访问者双分派，自定义叶子可走 visitShape，复合图形复用 Group 的遍历与几何操作。
+**Phase 1** 的 CommandRouter 构造 19 个解析器，ShapeFactory 构造六个图形定义。添加命令或图形需要编辑对应模块。[查看 PlantUML](before.puml)
 
-[源码清单与度量](../docs/metrics/README.md) 记录分类行数和圈复杂度增量。首次度量在 `67ab52d`，当时使用文本估计。最终脚本对两棵 Git 树统一用锁定版本的 TypeScript AST 计数，避免把注释和字符串当分支。装配处新增的大部分决策来自配置校验、加载和失败隔离。内核仍承担事务与组合结构约束。代价是增加接口与适配代码，收益可以通过后续插件接入提交的差异直接检查。
+![重构前，路由器和工厂直接创建具体实现](before.png)
+
+**Phase 2** 由 [Host](../src/host/Host.ts) 组装内置能力，Loader 加载可选包。创建命令与 SVG 读取器共用同一工厂。图中实线表示主要调用或装配关系，空心三角指向插件实现的接口。为突出四个扩展点，省略了两期共用的历史与文件读写细节。[查看 PlantUML](after.puml)
+
+![重构后，四个内核调用者通过绿色接口访问插件](after.png)
+
+## 设计模式与验证方法
+
+| 设计 | 在本项目中如何工作 | 怎么验证 |
+|---|---|---|
+| 命令模式 | CommandRouter 找到解析器，ParsedCommand 封装请求。`set` 再把 SetCommand 交给 CommandHistory，`stats` 和 `dir` 直接返回查询结果 | 创建图形后运行 `stats` 再 `undo`，被撤销的是创建操作 |
+| 装饰器模式 | TreeFormatter 按注册顺序给原始行追加标签。经典装饰器逐层包装同一接口，这里用有序列表组合后缀，插件只需实现 label | 关闭星号插件后，`g#n1 (box)` 仍保留类型标签 |
+| 适配器模式 | DirectoryCommand 依赖 Directory，NodeDirectory 把 Node 的目录项转换成名称与目录标志，命令负责排序和输出 | [目录测试](../tests/dir.test.mjs) 同时使用替身与真实目录 |
+| 开闭原则 | 新图形的创建、读回和属性语义放在插件包内。扩展已有协议时，变动集中在包及装配入口 | [代码装配提交](https://github.com/Liusizhuozhuo/svg-editor-lab1/commit/420f98a) 和 [配置装配提交](https://github.com/Liusizhuozhuo/svg-editor-lab1/commit/7895954) 均未改动内核 |
+
+### 如何解读度量
+
+[文件清单与统计](../docs/metrics/README.md) 使用同一套 TypeScript AST 规则重算两个标签。总行数增加 470 行，圈复杂度合计增加 181，其中装配处增加 76、插件增加 72、内核增加 33。
+
+- **装配处**的 Loader 与 Registry 合计贡献 63，主要负责配置检查、模块解析、冲突检测和激活回滚。集中处理这些分支可以让两种装配共用一套失败规则。
+- **内核**的 SetCommand 从 7 增至 19，增加了处理器匹配、子树快照和失败恢复。TreeFormatter 从 7 增至 12，增加标签组合及输出校验。
+- **评价**：总复杂度确实上升。可核验的收益是后续接入 box 和两个标签时，内核无需再改。文件级合计包含新增函数的基数，不能据此推断单个函数更难维护。
 
 ## 扩展点清单
 
@@ -58,23 +74,38 @@ CLI 的 Command 负责语法与请求，原 `src/commands/Command.ts` 负责应�
 
 ## ADR 1 · 属性修改与历史
 
-处理器只接收公开 Shape、属性名和值。handles 必须纯读，按注册顺序询问所有处理器，多个命中在写入前拒绝。BoxAttributes 通过 instanceof 和 Box 的 fillPanel、setTitle 访问封装部件。apply 只能同步修改目标子树内可快照的属性，可返回更新与撤销文案。无命中时只捕获目标自身并沿用旧规则。
-
-命中时先捕获整棵目标子树的属性，包括原来缺省的样式。成功后再捕获一次。undo 与 redo 恢复前后快照，避免重新运行插件。部分写入后抛错立即恢复前态并向外抛出，禁止再走默认写入。CommandHistory 只在 execute 成功返回后入栈并清空 redo。空间成本与目标子树属性数量成正比。测试同时覆盖多部件单次撤销、多重命中和已有 redo 时失败。
+- **背景**：一次 `set` 可能写入多个子部件，失败时还要保留已有的 redo。
+- **备选**：按优先级取首个处理器、串行组合，或拒绝多重命中。
+- **决策**：按注册顺序调用纯读的 handles。零命中沿用原白名单，多个命中在写入前拒绝。唯一命中时，apply 只能同步修改目标子树的可快照属性。BoxAttributes 通过 instanceof 识别 Box，调用 fillPanel 或 setTitle。
+- **理由**：拒绝歧义可避免加载顺序悄悄改变语义。执行前后各保留一次属性快照，undo 和 redo 可整体恢复，无需重跑插件。
+- **影响**：部分写入后抛错立即恢复前态，不再尝试默认写入。CommandHistory 只在成功后入栈并清空 redo。快照空间随子树属性数增长。[事务测试](../tests/extensions.test.mjs)
 
 ## ADR 2 · 组合图形与 SVG 往返
 
-Box 继承 Group，默认蓝色 `#4a90d9`，标题位置为 `(x + 20, y + h/2 + 5)`。两个必要直接子节点的 ID 为 `<id>-rect`、`<id>-label`。SvgDocument.insert 在挂接前检查整棵子树与全局索引。允许嵌套、收编、移动、整棵删除及同父排序。删除、跨父移动或单独收编必要部件均在写入前由 assertCanDetach 拒绝，canUngroup 返回 false。
-
-写入为 `<g id="n" data-kind="box">`。读回时先全局保留 ID，发现重复立即拒绝。按 data-kind 查找与 SVG 标签兼容的提供者，存在时校验直接部件类型和 ID，缺失或类型错误拒绝整个读入。新文档完整构造后才替换会话。未安装时按普通 g 保留子树，失去专用属性与结构保护，重新保存时不保留该标记。
+- **背景**：Box 继承 Group，保存为 `<g id="n" data-kind="box">`。有的环境没有插件，有的文件缺少必要部件。
+- **备选**：一律拒绝、全部按普通分组读取，或区分插件缺失与结构损坏。
+- **决策**：未安装时回退为普通 g。已安装时要求直接子节点 `<id>-rect` 和 `<id>-label` 类型正确，否则拒绝整次读入并保留原会话。全局重复 ID 始终拒绝。
+- **理由**：无插件也能查看完整子树。已知类型的残缺结构若静默降级，用户可能直到编辑时才发现异常。
+- **影响**：普通组重新保存会丢失专用标记。创建时 SvgDocument.insert 检查整棵子树 ID；默认填充 `#4a90d9`，标题位于 `(x + 20, y + h/2 + 5)`。允许嵌套、移动和整棵删除。assertCanDetach 拒绝单独删除、跨父移走或重新收编必要部件，canUngroup 拒绝拆组。[往返与边界测试](../tests/box.test.mjs)
 
 ## ADR 3 · 树标签与保存点
 
-init、成功 read 和 save 建立基线。ModifiedStar 实例记录画布大小、根次序与各节点的类型、显式属性、父 ID、直接子项顺序。新节点立即标星，子树变化向祖先传播至根。undo 回到保存点星号消失，redo 再显示。保存失败不重置基线。按注册顺序用一个空格连接非空标签，默认 `g#n1 (box) *`。标签互不依赖。每次展示重新比较内容，避免监听所有编辑事件，深层链状树会重复遍历子树。
+- **背景**：撤销后，用户需要知道当前内容与上次保存是否一致。
+- **备选**：记录发生过的编辑，或对比当前内容与保存点。
+- **决策**：init、成功 read 和 save 建立基线。ModifiedStar 实例保存画布尺寸、根次序、节点类型、显式属性、父 ID 和子项顺序。新节点立即标星，变化向祖先传播至根。按注册顺序用单个空格拼接，默认显示 `g#n1 (box) *`。
+- **理由**：折叠查看父节点也能发现子树变化，撤销回保存点时星号自然消失。
+- **影响**：redo 后星号重现，保存失败不重置基线。展示深层链状树时会重复遍历子树。[状态测试](../tests/star.test.mjs)
 
 ## ADR 4 · 清单校验与失败隔离
 
-先完整检查配置结构，再按数组顺序处理。enabled 为 false 时跳过解析及求值。每个包先暂存，activate 成功后按类别和名称比较集合，缺省类别为空，顺序无关。比较通过才提交本包。失败保留先前已成功的包并继续。错误格式如下。
+- **背景**：插件可能只注册部分功能就抛错，或者实际注册与清单不符。
+- **备选**：直接写正式表后逐项撤销，或暂存整个包再提交。
+- **决策**：先检查完整配置，按数组顺序加载，跳过 enabled 为 false 的项。每包暂存注册，检查同类重名。activate 成功后按类别和名称比较集合，缺省类别为空，通过才提交。
+- **理由**：只有激活结束才能看全本包的实际贡献。暂存可以避免失败包覆盖已启用的实现。
+- **影响**：配置无效时只启用内置能力。单包失败保留先前成功的包并继续加载。已找到入口但执行或导入依赖失败时报告激活失败。注册事务无法撤销插件自行产生的外部副作用。[加载测试](../tests/extensions.test.mjs)
+
+<details>
+<summary>展开查看六类启动错误</summary>
 
 ```text
 error: invalid plugin config
@@ -85,7 +116,7 @@ error: plugin failed to activate: <name> (<reason>)
 error: duplicate registration: <category>/<name>
 ```
 
-配置无效只启动内置功能。入口已解析但执行或依赖导入失败按激活失败报告。清单差异用排序后的 `类别/名称` 列表显示。
+</details>
 
 ## dir 的适配器设计
 
@@ -110,7 +141,3 @@ rg -n "import|require|switch" src/host/Loader.ts
 ```
 
 [verify.py](verify.py) 检查路径存在、A/B 差异范围及两个包完全相同，并在临时目录从 final 编译、比较基础会话。Loader 中只按入口路径加载，具体包选择位于 main 或配置。新包的 package.json 仅提供名称、入口、模块类型与清单。
-
-[双装配测试](../tests/assembly.test.mjs) 使用 [会话目录](transcript/) 中 cli-1、flowchart、box、commands 的纯输入及独立 stdout/stderr。前两组禁用插件与 final 比较，后两组使用完整装配。命令会话固定目录内容为 docs、.hidden、other.svg，日志只在内存，保存型会话在第二次运行前移除产物以恢复初始状态。cli-1 的两条错误为预期行为。box 保存 8 个元素，树输出包含未保存标签。
-
-按需单独运行 `node --test tests/dir.test.mjs`，文件名可替换为 stats、box、box-label、star、extensions、plugin-cli、assembly 对应的 .test.mjs。dir 覆盖测试替身与临时真实目录，extensions 覆盖异常回滚与后续插件，plugin-cli 覆盖禁用、无效配置和跨插件集成。`npm run check` 包含上述测试及 Phase 1 回归。
