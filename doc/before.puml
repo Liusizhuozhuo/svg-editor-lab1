@@ -1,0 +1,18 @@
+@startuml
+title Phase 1 · final
+left to right direction
+[main] --> [CliApplication]
+[CliApplication] --> [CommandRouter]
+[CommandRouter] --> [19 parsers] : constructs
+[CommandRouter] --> [ShapeFactory]
+[ShapeFactory] --> [6 definitions] : constructs
+[19 parsers] --> [CommandExecutor]
+[19 parsers] --> [TreeFormatter]
+[CommandExecutor] --> [CommandHistory]
+[CommandHistory] --> [EditCommand]
+[EditCommand] --> [SvgDocument]
+[CommandExecutor] --> [DocumentRepository]
+[SvgFileRepository] ..|> [DocumentRepository]
+[SvgFileRepository] --> [SvgReader]
+[SvgReader] --> [ShapeFactory]
+@enduml

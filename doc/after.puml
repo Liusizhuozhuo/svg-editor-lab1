@@ -1,0 +1,45 @@
+@startuml
+title Phase 2 · p2
+left to right direction
+package Host {
+  [main] --> [Host]
+  [main] --> [Loader]
+  [Loader] --> [Registry] : stage / validate / commit
+  [Host] --> [Registry] : builtins
+}
+package Kernel {
+  [CommandRouter] --> [Command]
+  [SvgReader] --> [ShapeFactory]
+  [ShapeFactory] --> [ShapeProvider]
+  [TreeFormatter] --> [TreeDecorator]
+  [CommandExecutor] --> [TreeDecorator] : checkpoint
+  [CommandExecutor] --> [CommandHistory]
+  [CommandHistory] --> [EditCommand]
+  [SetCommand] --|> [EditCommand]
+  [SetCommand] --> [AttributeHandler]
+}
+[Host] --> [CommandRouter] : inject maps
+[Host] --> [CommandExecutor]
+[Host] --> [ShapeFactory]
+[Registry] --> [PluginContext]
+package Plugins {
+  [DirectoryCommand] --> [Directory]
+  [NodeDirectory] ..|> [Directory]
+  [NodeDirectory] --> [Node fs]
+  [Stats]
+  [BoxProvider]
+  [BoxAttributes]
+  [ModifiedStar]
+  [BoxLabel]
+  [Builtin parsers]
+  [Builtin definitions]
+}
+[DirectoryCommand] ..|> [Command]
+[Stats] ..|> [Command]
+[Builtin parsers] ..|> [Command]
+[Builtin definitions] ..|> [ShapeProvider]
+[BoxProvider] ..|> [ShapeProvider]
+[BoxAttributes] ..|> [AttributeHandler]
+[ModifiedStar] ..|> [TreeDecorator]
+[BoxLabel] ..|> [TreeDecorator]
+@enduml
