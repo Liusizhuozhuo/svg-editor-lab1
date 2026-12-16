@@ -27,6 +27,6 @@ function replay(t,name,base=false){
     assert.deepEqual(a[stream],readFileSync(fixture(name+'.'+stream+'.txt')));
   }
 }
-for(const name of ['cli-1','flowchart','commands']){
-  test('byte-identical assembly: '+name,t=>replay(t,name,name!=='commands'));
+for(const name of ['cli-1','flowchart','commands','box']){
+  test('byte-identical assembly: '+name,t=>replay(t,name,['cli-1','flowchart'].includes(name)));
 }
