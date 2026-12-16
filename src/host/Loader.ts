@@ -1,11 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Plugin } from "../cli/Plugin.js";
 import type { Registry, Manifest } from "./Registry.js";
 
-type Entry = { module: string; enabled?: boolean; options?: Record<string, unknown>; plugin?: Plugin };
+type Entry = { module: string; enabled?: boolean; options?: Record<string, unknown>; load?: () => Promise<{ default: Plugin }> };
 const object = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
 const valid = (item: unknown) => object(item) && typeof item.module === "string" && item.module.trim()
@@ -44,12 +44,12 @@ export class Loader {
       let name = spec;
       try {
         // Local source packages may point at a separately compiled entry.
-        let dir = resolve(dirname(file), spec);
+        let dir = spec.startsWith(".") || isAbsolute(spec) ? resolve(dirname(file), spec) : dirname(path);
         if (!existsSync(join(dir, "package.json"))) dir = dirname(path);
         while (!existsSync(join(dir, "package.json")) && dirname(dir) !== dir) dir = dirname(dir);
         const manifest: Manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
         name = manifest.name ?? spec;
-        const plugin = entry.plugin ?? (await import(pathToFileURL(path).href)).default;
+        const plugin = (await (entry.load ? entry.load() : import(pathToFileURL(path).href))).default;
         if (!plugin) {
           this.report(`error: plugin has no default export: ${spec}`);
           continue;

@@ -47,7 +47,8 @@ export class Registry {
     }
     if (duplicate) throw new Error(duplicate);
     const declared = [...new Set(Object.entries(manifest.contributes ?? {}).flatMap(([category, names]) =>
-      Array.isArray(names) && categories.includes(category as Category)
+      Array.isArray(names) && names.every(name => typeof name === "string" && name.length > 0)
+        && categories.includes(category as Category)
         ? names.map(name => `${category}/${name}`) : ["invalid"]))].sort();
     const actual = [...pending.keys()].sort();
     if (JSON.stringify(declared) !== JSON.stringify(actual)) {

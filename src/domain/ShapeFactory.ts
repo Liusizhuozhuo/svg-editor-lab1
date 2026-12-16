@@ -13,7 +13,9 @@ export class ShapeFactory {
   public createFromSvg(type: string, id: string, data: ShapeImportData): Shape {
     const kind = data.getKind();
     const provider = kind && this.definitions.get(kind);
-    const shape = (provider && provider.svgTag?.() === type ? provider : this.resolve(type)).createFromSvg(id, data);
+    const selected = provider && provider.svgTag?.() === type ? provider : this.resolve(type);
+    if (selected.svgTag && selected.svgTag() !== type) throw new DomainError(`invalid SVG tag: ${type}`);
+    const shape = selected.createFromSvg(id, data);
     data.applyStyles(shape);
     return shape;
   }
