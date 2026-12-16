@@ -1,0 +1,15 @@
+[DIR]  docs
+[FILE]  .hidden
+[FILE]  other.svg
+canvas 800x600 created
+(total 0, containers 0)
+g#group1 created
+rect#r created in g#group1
+circle#c created
+rect: 1  circle: 1  (total 2, containers 1)
+circle#c creation undone
+[DIR]  docs
+[FILE]  .hidden
+[FILE]  other.svg
+circle#c created
+rect: 1  circle: 1  (total 2, containers 1)

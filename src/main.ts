@@ -1,3 +1,4 @@
+import dir from "./plugins/dir/index.js";
 import stats from "./plugins/stats/index.js";
 import { fileURLToPath } from "node:url";
 import { Host } from "./host/Host.js";
@@ -10,6 +11,7 @@ if (mode === "--config") await loader.config(file ?? "");
 else if (mode !== "--base") {
   await loader.load([
     { module: "./src/plugins/stats", plugin: stats },
+    { module: "./src/plugins/dir", plugin: dir },
   ], fileURLToPath(new URL("../plugins.config.json", import.meta.url)));
 }
 await host.application().run();
